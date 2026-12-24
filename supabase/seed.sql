@@ -1,0 +1,33 @@
+-- LOCAL TEST DATA ONLY. Never run this against an online database.
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'app_server') then
+    create role app_server login noinherit nobypassrls password 'local_dev_only';
+  end if;
+end $$;
+grant app_user to app_server;
+
+insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change, email_change_token_new)
+select '00000000-0000-0000-0000-000000000000', u.id::uuid, 'authenticated', 'authenticated', u.email,
+  extensions.crypt('Laundry123!', extensions.gen_salt('bf')), now(),
+  '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''
+from (values ('a0000000-0000-4000-8000-000000000001', 'owner@cleanwave.test'),
+             ('a0000000-0000-4000-8000-000000000002', 'owner@freshfold.test')) as u(id, email);
+
+insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+select id::text, id, jsonb_build_object('sub', id::text, 'email', email), 'email', now(), now(), now()
+from auth.users where email like '%.test';
+
+insert into public.organizations (id, name) values
+  ('b0000000-0000-4000-8000-000000000001', 'CleanWave Laundry'),
+  ('b0000000-0000-4000-8000-000000000002', 'FreshFold Laundry');
+insert into public.branches (tenant_id, code, name) values
+  ('b0000000-0000-4000-8000-000000000001', 'CW1', 'CleanWave Main'),
+  ('b0000000-0000-4000-8000-000000000001', 'CW2', 'CleanWave Annex'),
+  ('b0000000-0000-4000-8000-000000000002', 'FF1', 'FreshFold Main');
+insert into public.memberships (id, tenant_id, user_id) values
+  ('c0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001'),
+  ('c0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002');
+insert into public.membership_roles (tenant_id, membership_id, role_key)
+select tenant_id, id, 'owner' from public.memberships;
