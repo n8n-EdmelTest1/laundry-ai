@@ -13,7 +13,8 @@ select '00000000-0000-0000-0000-000000000000', u.id::uuid, 'authenticated', 'aut
   extensions.crypt('Laundry123!', extensions.gen_salt('bf')), now(),
   '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''
 from (values ('a0000000-0000-4000-8000-000000000001', 'owner@cleanwave.test'),
-             ('a0000000-0000-4000-8000-000000000002', 'owner@freshfold.test')) as u(id, email);
+             ('a0000000-0000-4000-8000-000000000002', 'owner@freshfold.test'),
+             ('a0000000-0000-4000-8000-000000000003', 'cashier@cleanwave.test')) as u(id, email);
 
 insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
 select id::text, id, jsonb_build_object('sub', id::text, 'email', email), 'email', now(), now(), now()
@@ -31,3 +32,9 @@ insert into public.memberships (id, tenant_id, user_id) values
   ('c0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002');
 insert into public.membership_roles (tenant_id, membership_id, role_key)
 select tenant_id, id, 'owner' from public.memberships;
+
+-- A cashier limited to CleanWave Main
+insert into public.memberships (id, tenant_id, user_id) values
+  ('c0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000003');
+insert into public.membership_roles (tenant_id, membership_id, role_key, branch_id)
+select tenant_id, 'c0000000-0000-4000-8000-000000000003', 'cashier', id from public.branches where code = 'CW1';

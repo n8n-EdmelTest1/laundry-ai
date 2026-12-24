@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(11);
+select plan(12);
 
 -- Two businesses. u1 owns A, u2 owns B, u3 is a cashier at A's first branch only.
 insert into auth.users (id, email) values
@@ -56,6 +56,9 @@ select is(pg_temp.run(3,'a',$q$with x as (insert into branches (tenant_id,code,n
   select count(*) from x$q$), '42501', 'cashier cannot add a branch');
 select is((select count(*) from pg_tables where schemaname='public' and not rowsecurity),
   0::bigint, 'every public table has RLS on');
+
+select is(pg_temp.run(3,'a',$q$with x as (update branches set name='x'
+  returning 1) select count(*) from x$q$), '0', 'cashier cannot rename a branch');
 
 select * from finish();
 rollback;
