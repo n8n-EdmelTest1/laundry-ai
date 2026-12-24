@@ -38,3 +38,7 @@ insert into public.memberships (id, tenant_id, user_id) values
   ('c0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000003');
 insert into public.membership_roles (tenant_id, membership_id, role_key, branch_id)
 select tenant_id, 'c0000000-0000-4000-8000-000000000003', 'cashier', id from public.branches where code = 'CW1';
+
+update public.memberships set display_name = 'CleanWave Owner' where id = 'c0000000-0000-4000-8000-000000000001';
+update public.memberships set display_name = 'FreshFold Owner' where id = 'c0000000-0000-4000-8000-000000000002';
+update public.memberships set display_name = 'Sample Cashier' where id = 'c0000000-0000-4000-8000-000000000003';

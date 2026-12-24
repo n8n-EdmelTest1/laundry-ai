@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import Link from "next/link";
 import { Suspense } from "react";
 import { asUser } from "@/lib/db";
 import { requireSession } from "@/lib/session";
@@ -19,7 +20,7 @@ async function Dashboard() {
 
   return (
     <>
-      <p className="text-sm opacity-70">{user.email}</p>
+      <p className="text-sm opacity-70">{user.email?.replace("@staff.laundryai.internal", "")}</p>
       {shop ? (
         <>
           <h1 className="my-4 text-2xl font-semibold">{shop.name}</h1>
@@ -33,6 +34,7 @@ async function Dashboard() {
             )}
           </ul>
           {shop.isAdmin && <AddBranch />}
+          {shop.isAdmin && <p className="mt-6"><Link href="/staff" className="underline">Manage staff</Link></p>}
         </>
       ) : (
         <p className="my-4">Your account is not linked to a business yet.</p>
