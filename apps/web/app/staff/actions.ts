@@ -6,6 +6,8 @@ import { requireSession } from "@/lib/session";
 import { authAdmin, loginEmail, temporaryPassword } from "@/lib/staff-accounts";
 
 const DENIED = "You are not allowed to manage staff.";
+const LIMIT = "Your plan's staff limit is reached.";
+const isLimit = (error: unknown) => (error as { code?: string }).code === "LL001";
 
 async function requireAdmin() {
   const { user, tenantId } = await requireSession();
@@ -34,6 +36,7 @@ export async function addStaff(_previous: string, form: FormData): Promise<strin
       [data.user.id, name, username, String(form.get("role")), String(form.get("branch"))]));
   } catch (failure) {
     await authAdmin().deleteUser(data.user.id); // do not leave an unused account behind
+    if (isLimit(failure)) return LIMIT;
     throw failure;
   }
   refresh();
@@ -43,8 +46,13 @@ export async function addStaff(_previous: string, form: FormData): Promise<strin
 export async function setStaffStatus(_previous: string, form: FormData): Promise<string> {
   const admin = await requireAdmin();
   if (!admin) return DENIED;
-  await asUser(admin.user.id, admin.tenantId, (db) => db.query(
-    "select app.set_staff_status($1, $2)", [String(form.get("id")), String(form.get("status"))]));
+  try {
+    await asUser(admin.user.id, admin.tenantId, (db) => db.query(
+      "select app.set_staff_status($1, $2)", [String(form.get("id")), String(form.get("status"))]));
+  } catch (error) {
+    if (isLimit(error)) return LIMIT;
+    throw error;
+  }
   refresh();
   return "";
 }

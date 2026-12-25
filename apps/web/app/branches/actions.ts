@@ -5,6 +5,7 @@ import { asUser } from "@/lib/db";
 import { requireSession } from "@/lib/session";
 
 const DENIED = "You are not allowed to change branches.";
+const LIMIT = "Your plan's active branch limit is reached.";
 
 // Row level security decides who may write. A refused update changes no rows.
 export async function saveBranch(_previous: string, form: FormData): Promise<string> {
@@ -30,6 +31,7 @@ export async function saveBranch(_previous: string, form: FormData): Promise<str
     const pgCode = (error as { code?: string }).code;
     if (pgCode === "23505") return "That branch code is already used.";
     if (pgCode === "42501") return DENIED;
+    if (pgCode === "LL001") return LIMIT;
     throw error;
   }
   refresh();
@@ -40,10 +42,15 @@ export async function setBranchActive(_previous: string, form: FormData): Promis
   const { user, tenantId } = await requireSession();
   if (!tenantId) return DENIED;
 
-  const changed = await asUser(user.id, tenantId, async (db) =>
-    (await db.query("update branches set active = $2 where id = $1",
-      [String(form.get("id")), form.get("active") === "true"])).rowCount);
-  if (!changed) return DENIED;
+  try {
+    const changed = await asUser(user.id, tenantId, async (db) =>
+      (await db.query("update branches set active = $2 where id = $1",
+        [String(form.get("id")), form.get("active") === "true"])).rowCount);
+    if (!changed) return DENIED;
+  } catch (error) {
+    if ((error as { code?: string }).code === "LL001") return LIMIT;
+    throw error;
+  }
   refresh();
   return "";
 }

@@ -14,6 +14,7 @@ async function Dashboard() {
     ? await asUser(user.id, tenantId, async (db) => ({
         name: (await db.query("select name from organizations")).rows[0].name as string,
         isAdmin: (await db.query("select app.is_admin() as ok")).rows[0].ok as boolean,
+        maxBranches: (await db.query("select max_branches as n from organizations")).rows[0].n as number,
         branches: (await db.query("select id, code, name, active from branches order by code")).rows,
       }))
     : null;
@@ -25,6 +26,11 @@ async function Dashboard() {
         <>
           <h1 className="my-4 text-2xl font-semibold">{shop.name}</h1>
           <h2 className="font-medium">Branches</h2>
+          {shop.isAdmin && (
+            <p className="text-sm opacity-70">
+              {shop.branches.filter((b) => b.active).length} of {shop.maxBranches} active branches used
+            </p>
+          )}
           {shop.branches.length === 0 && <p>No branches yet.</p>}
           <ul>
             {shop.branches.map((b) =>
@@ -34,7 +40,7 @@ async function Dashboard() {
             )}
           </ul>
           {shop.isAdmin && <AddBranch />}
-          {shop.isAdmin && <p className="mt-6"><Link href="/staff" className="underline">Manage staff</Link></p>}
+          {shop.isAdmin && <p className="mt-6"><Link href="/staff" className="underline">Manage staff</Link>{" · "}<Link href="/activity" className="underline">Activity log</Link></p>}
         </>
       ) : (
         <p className="my-4">Your account is not linked to a business yet.</p>

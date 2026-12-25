@@ -15,6 +15,9 @@ async function StaffList() {
   const data = await asUser(user.id, tenantId, async (db) => {
     if (!(await db.query("select app.is_admin() as ok")).rows[0].ok) return null;
     return {
+      limit: (await db.query("select max_staff as n from organizations")).rows[0].n as number,
+      used: (await db.query(
+        "select count(*)::int as n from memberships where username is not null and status = 'active'")).rows[0].n as number,
       staff: (await db.query(`select m.id, coalesce(m.display_name, 'Unnamed') as name, m.username, m.status,
           string_agg(r.name || coalesce(' at ' || b.name, ''), ', ') as roles
         from memberships m
@@ -31,6 +34,7 @@ async function StaffList() {
 
   return (
     <>
+      <p className="text-sm opacity-70">{data.used} of {data.limit} staff accounts used</p>
       <ul>{data.staff.map((s) => <StaffRow key={s.id} staff={s} />)}</ul>
       <AddStaff roles={data.roles} branches={data.branches} />
     </>
