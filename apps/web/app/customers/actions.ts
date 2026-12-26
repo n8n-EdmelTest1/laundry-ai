@@ -8,16 +8,15 @@ import { requireSession } from "@/lib/session";
 export type CustomerState = {
   message: string;
   askToConfirm?: boolean;
-  values?: { name: string; mobile: string; notes: string };
+  values?: { name: string; mobile: string; notes: string; promo_ok: boolean; no_promo: boolean };
 };
 
 const DENIED = "You are not allowed to change customers.";
 const code = (error: unknown) => (error as { code?: string }).code;
 
-/** Accepts 09XXXXXXXXX or +639XXXXXXXXX. Empty means no number. */
+/** Accepts 09XXXXXXXXX or +639XXXXXXXXX. */
 function normalizeMobile(input: string) {
   const digits = input.replace(/[\s()-]/g, "");
-  if (!digits) return null;
   const match = /^(?:\+?63|0)(9\d{9})$/.exec(digits);
   return match ? `+63${match[1]}` : undefined;
 }
@@ -28,6 +27,8 @@ export async function saveCustomer(_previous: CustomerState, form: FormData): Pr
     name: String(form.get("name") ?? "").trim(),
     mobile: String(form.get("mobile") ?? "").trim(),
     notes: String(form.get("notes") ?? "").trim(),
+    promo_ok: form.get("promo") === "on",
+    no_promo: form.get("noPromo") === "on",
   };
   const fail = (message: string, askToConfirm = false) => ({ message, askToConfirm, values });
   const id = String(form.get("id") ?? "");
@@ -36,15 +37,15 @@ export async function saveCustomer(_previous: CustomerState, form: FormData): Pr
 
   if (!tenantId) return fail(DENIED);
   if (!values.name || values.name.length > 100) return fail("Enter a name of up to 100 characters.");
-  if (mobile === undefined) return fail("Enter a mobile number like 09171234567, or leave it empty.");
+  if (mobile === undefined) return fail("Enter a mobile number like 09171234567.");
   if (values.notes.length > 1000) return fail("Notes are limited to 1000 characters.");
 
   let newId = "";
   try {
     const problem = await asUser(user.id, tenantId, async (db) => {
       if (id) {
-        const result = await db.query("update customers set name = $2, mobile = $3, notes = $4 where id = $1",
-          [id, values.name, mobile, values.notes]);
+        const result = await db.query("update customers set name = $2, mobile = $3, notes = $4, promo_ok = $5, no_promo = $6 where id = $1",
+          [id, values.name, mobile, values.notes, values.promo_ok, values.no_promo]);
         return result.rowCount ? null : "denied";
       }
       if (form.get("confirm") !== "yes") {
@@ -52,8 +53,8 @@ export async function saveCustomer(_previous: CustomerState, form: FormData): Pr
         if (same.rowCount) return "same-name";
       }
       const result = await db.query(
-        "insert into customers (tenant_id, branch_id, name, mobile, notes) values ($1, $2, $3, $4, $5) returning id",
-        [tenantId, branch, values.name, mobile, values.notes]);
+        "insert into customers (tenant_id, branch_id, name, mobile, notes, promo_ok) values ($1, $2, $3, $4, $5, $6) returning id",
+        [tenantId, branch, values.name, mobile, values.notes, values.promo_ok]);
       newId = result.rows[0].id;
       return null;
     });

@@ -23,8 +23,11 @@ async function Prices({ searchParams }: { searchParams: Search }) {
   const data = await asUser(user.id, tenantId, async (db) => {
     const isAdmin = (await db.query("select app.is_admin() as ok")).rows[0].ok as boolean;
     const branches = (await db.query("select id, code, name from branches where active order by code")).rows;
-    // Only branches this person can see are accepted. Staff always view one branch.
-    const branch: string = branches.find((b) => b.id === wanted)?.id ?? (isAdmin ? "" : branches[0]?.id ?? "");
+    // Only branches this person can see are accepted. "standard" is for owners.
+    const found = branches.find((b) => b.id === wanted) ?? (branches.length === 1 && !isAdmin ? branches[0] : undefined);
+    if (!found && !(isAdmin && wanted === "standard")) return null;
+    const branch: string = found?.id ?? "";
+    const title: string = found?.name ?? "Standard prices (all branches)";
     const canEdit = (await db.query("select app.can_edit_price($1) as ok", [branch || null])).rows[0].ok as boolean;
     // The branch's own row wins over the standard row of the same name.
     const items = (await db.query(`select * from (
@@ -35,22 +38,16 @@ async function Prices({ searchParams }: { searchParams: Search }) {
         where p.branch_id is null or p.branch_id = $1
         order by p.name, p.branch_id nulls last) x
       order by name`, [branch || null])).rows as Item[];
-    return { isAdmin, branches, branch, canEdit, items };
+    return { branch, title, canEdit, items };
   });
 
-  const tab = (id: string, label: string) => (
-    <Link key={id} href={id ? `/prices?branch=${id}` : "/prices"}
-      className={`rounded border px-3 py-1 ${data.branch === id ? "border-blue-500 font-medium" : "border-gray-500"}`}>
-      {label}
-    </Link>
-  );
+  if (!data) redirect("/");
 
   return (
     <>
-      <nav className="mb-4 flex flex-wrap gap-2">
-        {data.isAdmin && tab("", "Standard (all branches)")}
-        {data.branches.map((b) => tab(b.id, b.name))}
-      </nav>
+      <p className="mb-4">
+        <Link href={data.branch ? `/branch/${data.branch}` : "/"} className="underline">{data.title}</Link>
+      </p>
       {data.items.length === 0 && <p>No prices yet.</p>}
       {categories.map(([key, label]) => {
         const items = data.items.filter((i) => i.category === key && (data.canEdit || i.active));
@@ -79,7 +76,6 @@ async function Prices({ searchParams }: { searchParams: Search }) {
 export default function PricesPage({ searchParams }: { searchParams: Search }) {
   return (
     <main className="mx-auto w-full max-w-xl p-6">
-      <Link href="/" className="underline">Back</Link>
       <h1 className="my-4 text-2xl font-semibold">Price list</h1>
       <Suspense fallback={<p>Loading…</p>}>
         <Prices searchParams={searchParams} />

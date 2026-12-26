@@ -6,7 +6,7 @@ import { asUser } from "@/lib/db";
 import { requireSession } from "@/lib/session";
 import { statusLabel } from "./labels";
 
-type Search = Promise<{ all?: string | string[]; ticket?: string | string[] }>;
+type Search = Promise<{ all?: string | string[]; ticket?: string | string[]; branch?: string | string[] }>;
 
 async function Orders({ searchParams }: { searchParams: Search }) {
   await connection();
@@ -14,37 +14,44 @@ async function Orders({ searchParams }: { searchParams: Search }) {
   if (!tenantId) redirect("/");
   const params = await searchParams;
   const all = params.all === "1";
+  const wanted = String(params.branch ?? "");
   const ticket = String(params.ticket ?? "").trim().toUpperCase().slice(0, 20);
   // Staff may type the full ticket (CW1-00001) or only its number (1).
   const exact = /^\d{1,5}$/.test(ticket) ? "%-" + ticket.padStart(5, "0") : ticket.replace(/[\\%_]/g, "\\$&");
 
-  const data = await asUser(user.id, tenantId, async (db) => ({
-    branches: (await db.query(
-      "select id, name from branches where active and app.can_take_orders(id) order by code")).rows,
-    orders: (await db.query(`select o.id, o.order_no, o.status, o.total, c.name as customer, b.name as branch
-      from orders o join branches b on b.id = o.branch_id left join customers c on c.id = o.customer_id
-      where case when $2 = '' then $1 or o.status not in ('claimed','cancelled')
-                 else o.order_no like $2 end
-      order by o.created_at desc limit 100`, [all, exact])).rows,
-  }));
+  const data = await asUser(user.id, tenantId, async (db) => {
+    const branches = (await db.query(
+      "select id, name, app.can_take_orders(id) as takes from branches where app.can_see_orders(id) order by code")).rows;
+    const branch = branches.find((b) => b.id === wanted) ?? (branches.length === 1 ? branches[0] : undefined);
+    if (!branch) return null;
+    const orders = (await db.query(`select o.id, o.order_no, o.status, o.total, c.name as customer
+      from orders o left join customers c on c.id = o.customer_id
+      where o.branch_id = $3
+        and case when $2 = '' then $1 or o.status not in ('claimed','cancelled') else o.order_no like $2 end
+      order by o.created_at desc limit 100`, [all, exact, branch.id])).rows;
+    return { branch, orders };
+  });
+  if (!data) redirect("/");
   if (ticket && data.orders.length === 1) redirect(`/orders/${data.orders[0].id}`);
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap gap-2">
-        {data.branches.map((b) => (
-          <Link key={b.id} href={`/orders/new?branch=${b.id}`} className="rounded bg-blue-600 px-3 py-2 text-white">
-            New order: {b.name}
-          </Link>
-        ))}
-      </div>
+      <p className="mb-4">
+        <Link href={`/branch/${data.branch.id}`} className="underline">{data.branch.name}</Link>
+      </p>
+      {data.branch.takes && (
+        <p className="mb-4">
+          <Link href={`/orders/new?branch=${data.branch.id}`} className="rounded bg-blue-600 px-3 py-2 text-white">New order</Link>
+        </p>
+      )}
       <form className="mb-4 flex gap-2">
+        <input type="hidden" name="branch" value={data.branch.id} />
         <input key={ticket} name="ticket" defaultValue={ticket} placeholder="Ticket number" aria-label="Ticket number"
           autoCapitalize="characters" className="w-full rounded border border-gray-400 bg-transparent p-2" />
         <button className="rounded border border-gray-400 px-4">Find</button>
       </form>
       <p className="mb-2">
-        <Link href={all ? "/orders" : "/orders?all=1"} className="underline">
+        <Link href={`/orders?branch=${data.branch.id}${all ? "" : "&all=1"}`} className="underline">
           {all ? "Show open orders only" : "Include claimed and cancelled"}
         </Link>
       </p>
@@ -53,7 +60,7 @@ async function Orders({ searchParams }: { searchParams: Search }) {
         {data.orders.map((o) => (
           <li key={o.id} className="border-b border-gray-500 py-2">
             <Link href={`/orders/${o.id}`} className="underline">{o.order_no}</Link> {o.customer}
-            <p className="text-sm opacity-70">{statusLabel[o.status]} · ₱{o.total} · {o.branch}</p>
+            <p className="text-sm opacity-70">{statusLabel[o.status]} · ₱{o.total}</p>
           </li>
         ))}
       </ul>
@@ -64,7 +71,6 @@ async function Orders({ searchParams }: { searchParams: Search }) {
 export default function OrdersPage({ searchParams }: { searchParams: Search }) {
   return (
     <main className="mx-auto w-full max-w-xl p-6">
-      <Link href="/" className="underline">Back</Link>
       <h1 className="my-4 text-2xl font-semibold">Orders</h1>
       <Suspense fallback={<p>Loading…</p>}>
         <Orders searchParams={searchParams} />

@@ -21,7 +21,14 @@
 
 - Separate customer list for each branch; branch staff see only their own.
 
+- Mobile number required for customers; call and text links; promotion list of customers who opted in.
+
+- Text all through Semaphore (needs the shop's API key; not yet tested with the real service), with a send log and a do-not-text flag.
+
+- Branch home pages: customers, orders and prices open from a branch. Branch managers, cashiers and laundry staff work fully in their branch, including its prices; only owners and organization admins cancel orders.
+
 ## Not built yet
+- Privacy notice shown to customers.
 - Automatic SMS or Messenger updates, and a page where customers check a ticket themselves.
 - Payments (Phase 4): an order can be marked claimed without recording payment. Discounts, editing an order, combining machine sizes in one suggestion.
 - Before pilot: registering a new business, privacy notice and consent records, data erasure requests (the activity log also holds customer details).

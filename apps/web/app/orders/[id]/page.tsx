@@ -17,11 +17,11 @@ async function Order({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
   const data = await asUser(user.id, tenantId, async (db) => {
-    const order = (await db.query(`select o.id, o.order_no, o.status, o.total, o.notes, o.weight_kg,
+    const order = (await db.query(`select o.id, o.order_no, o.status, o.total, o.notes, o.weight_kg, o.branch_id,
         ${when("o.created_at")} as created, c.name as customer, c.mobile, b.name as branch, b.phone, s.name as shop,
         app.next_statuses(o.status, o.held_from) as next,
         app.can_take_orders(o.branch_id) as takes,
-        app.can_take_orders(o.branch_id) or app.role_at(o.branch_id, array['laundry_staff']) as works
+        app.can_take_orders(o.branch_id) as works, app.is_admin() as admin
       from orders o join branches b on b.id = o.branch_id join organizations s on s.id = o.tenant_id
       left join customers c on c.id = o.customer_id where o.id::text = $1`, [id])).rows[0];
     if (!order) return null;
@@ -34,11 +34,14 @@ async function Order({ params }: { params: Promise<{ id: string }> }) {
   if (!data) notFound();
   const { order, lines, events } = data;
   const next = order.works
-    ? (order.next as string[]).filter((s) => order.takes || (s !== "claimed" && s !== "cancelled"))
+    ? (order.next as string[]).filter((s) => order.admin || s !== "cancelled")
     : [];
 
   return (
     <>
+      <p className="mt-2 print:hidden">
+        <Link href={`/orders?branch=${order.branch_id}`} className="underline">Orders of {order.branch}</Link>
+      </p>
       <p className="mt-4">{order.shop} · {order.branch}</p>
       <p className="mt-2 text-sm">Ticket number</p>
       <h1 className="text-4xl font-semibold">{order.order_no}</h1>
@@ -75,7 +78,6 @@ async function Order({ params }: { params: Promise<{ id: string }> }) {
 export default function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="mx-auto w-full max-w-xl p-6">
-      <Link href="/orders" className="underline print:hidden">Back to orders</Link>
       <Suspense fallback={<p>Loading…</p>}>
         <Order params={params} />
       </Suspense>

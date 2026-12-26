@@ -14,7 +14,7 @@ async function Customer({ params }: { params: Promise<{ id: string }> }) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const data = await asUser(user.id, tenantId, async (db) => ({
-    customer: (await db.query(`select c.id, c.name, coalesce(c.mobile, '') as mobile, c.notes, b.name as branch,
+    customer: (await db.query(`select c.id, c.name, coalesce(c.mobile, '') as mobile, c.notes, c.promo_ok, c.no_promo, c.branch_id, b.name as branch,
       app.can_edit_customers(c.branch_id) as editable
       from customers c join branches b on b.id = c.branch_id where c.id = $1`, [id])).rows[0],
     addresses: (await db.query("select id, label, address from customer_addresses where customer_id = $1 order by created_at", [id])).rows,
@@ -27,7 +27,15 @@ async function Customer({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <h1 className="mt-4 text-2xl font-semibold">{customer.name}</h1>
-      <p className="mb-4 text-sm opacity-70">{customer.branch}</p>
+      <p className="text-sm">
+        <Link href={`/customers?branch=${customer.branch_id}`} className="underline">Customers of {customer.branch}</Link>
+      </p>
+      {customer.mobile && (
+        <p className="my-3 flex gap-2">
+          <a className="rounded border border-gray-400 px-3 py-2" href={`tel:${customer.mobile}`}>Call</a>
+          <a className="rounded border border-gray-400 px-3 py-2" href={`sms:${customer.mobile}`}>Text</a>
+        </p>
+      )}
       {canEdit ? <CustomerForm key={customer.id} customer={customer} /> : (
         <>
           <p>{customer.mobile}</p>
@@ -54,7 +62,6 @@ async function Customer({ params }: { params: Promise<{ id: string }> }) {
 export default function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="mx-auto w-full max-w-xl p-6">
-      <Link href="/customers" className="underline">Back to customers</Link>
       <Suspense fallback={<p>Loading…</p>}>
         <Customer params={params} />
       </Suspense>

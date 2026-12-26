@@ -1,12 +1,13 @@
-import { connection } from "next/server";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { asUser } from "@/lib/db";
 import { requireSession } from "@/lib/session";
-import { AddBranch, BranchRow } from "./branches/forms";
+import { AddBranch } from "./branches/forms";
 import { signOut } from "./login/actions";
 
-async function Dashboard() {
+async function Home() {
   await connection(); // always render per request, never ahead of time
   const { user, tenantId } = await requireSession();
 
@@ -14,11 +15,12 @@ async function Dashboard() {
     ? await asUser(user.id, tenantId, async (db) => ({
         name: (await db.query("select name from organizations")).rows[0].name as string,
         isAdmin: (await db.query("select app.is_admin() as ok")).rows[0].ok as boolean,
-        seesCustomers: (await db.query("select app.can_see_customers() as ok")).rows[0].ok as boolean,
-        maxBranches: (await db.query("select max_branches as n from organizations")).rows[0].n as number,
-        branches: (await db.query("select id, code, name, phone, active from branches order by code")).rows,
+        branches: (await db.query("select id, code, name, active from branches order by code")).rows,
       }))
     : null;
+
+  // Staff of a single branch go straight to it.
+  if (shop && !shop.isAdmin && shop.branches.length === 1) redirect(`/branch/${shop.branches[0].id}`);
 
   return (
     <>
@@ -26,25 +28,31 @@ async function Dashboard() {
       {shop ? (
         <>
           <h1 className="my-4 text-2xl font-semibold">{shop.name}</h1>
-          {shop.seesCustomers && <p className="mb-4"><Link href="/customers" className="underline">Customers</Link></p>}
-          <p className="mb-4"><Link href="/orders" className="underline">Orders</Link></p>
-          <p className="mb-4"><Link href="/prices" className="underline">Price list</Link></p>
-          <h2 className="font-medium">Branches</h2>
-          {shop.isAdmin && (
-            <p className="text-sm opacity-70">
-              {shop.branches.filter((b) => b.active).length} of {shop.maxBranches} active branches used
-            </p>
-          )}
+          <h2 className="mb-2 font-medium">Branches</h2>
           {shop.branches.length === 0 && <p>No branches yet.</p>}
-          <ul>
-            {shop.branches.map((b) =>
-              shop.isAdmin
-                ? <BranchRow key={b.id} branch={b} />
-                : <li key={b.id}>{b.code}: {b.name}{b.active ? "" : " (inactive)"}</li>,
-            )}
+          <ul className="space-y-2">
+            {shop.branches.map((b) => (
+              <li key={b.id}>
+                <Link href={`/branch/${b.id}`} className="block rounded border border-gray-400 p-4">
+                  <span className="font-medium">{b.name}</span>
+                  <span className="opacity-70"> {b.code}{b.active ? "" : " (inactive)"}</span>
+                </Link>
+              </li>
+            ))}
           </ul>
-          {shop.isAdmin && <AddBranch />}
-          {shop.isAdmin && <p className="mt-6"><Link href="/staff" className="underline">Manage staff</Link>{" · "}<Link href="/activity" className="underline">Activity log</Link></p>}
+          {shop.isAdmin && (
+            <>
+              <details className="mt-6">
+                <summary className="cursor-pointer underline">Add a branch</summary>
+                <AddBranch />
+              </details>
+              <p className="mt-4 text-sm">
+                <Link href="/staff" className="underline">Manage staff</Link>{" · "}
+                <Link href="/activity" className="underline">Activity log</Link>{" · "}
+                <Link href="/prices?branch=standard" className="underline">Standard prices</Link>
+              </p>
+            </>
+          )}
         </>
       ) : (
         <p className="my-4">Your account is not linked to a business yet.</p>
@@ -56,11 +64,11 @@ async function Dashboard() {
   );
 }
 
-export default function Home() {
+export default function HomePage() {
   return (
     <main className="mx-auto w-full max-w-xl p-6">
       <Suspense fallback={<p>Loading…</p>}>
-        <Dashboard />
+        <Home />
       </Suspense>
     </main>
   );

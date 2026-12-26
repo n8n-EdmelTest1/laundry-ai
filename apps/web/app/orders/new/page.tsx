@@ -34,7 +34,9 @@ async function Form({ searchParams }: { searchParams: Search }) {
 
   return (
     <>
-      <p className="mb-2">{data.branch.name}</p>
+      <p className="mb-2">
+        <Link href={`/orders?branch=${data.branch.id}`} className="underline">Orders of {data.branch.name}</Link>
+      </p>
       <p className="mb-4"><Link href={`/customers?branch=${data.branch.id}`} className="underline">Add a new customer first</Link></p>
       <NewOrder key={data.branch.id} branch={data.branch.id} customers={data.customers} items={data.items} />
     </>
@@ -44,7 +46,6 @@ async function Form({ searchParams }: { searchParams: Search }) {
 export default function NewOrderPage({ searchParams }: { searchParams: Search }) {
   return (
     <main className="mx-auto w-full max-w-xl p-6">
-      <Link href="/orders" className="underline">Back to orders</Link>
       <h1 className="my-4 text-2xl font-semibold">New order</h1>
       <Suspense fallback={<p>Loading…</p>}>
         <Form searchParams={searchParams} />

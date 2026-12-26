@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(10);
+select plan(12);
 
 insert into auth.users (id, email)
   select ('00000000-0000-0000-0000-0000000000f' || n)::uuid, 'f' || n || '@t.local' from generate_series(1,4) n;
@@ -41,7 +41,7 @@ $$;
 select is(pg_temp.run('f1','fa', pg_temp.add('+639171234567')), '1', 'cashier adds a customer');
 select is(pg_temp.run('f1','fa', pg_temp.add('+639171234567')), '23505', 'same mobile is refused');
 select is(pg_temp.run('f3','fa', 'select count(*) from customers'), '1', 'laundry staff can read');
-select is(pg_temp.run('f3','fa', pg_temp.add('+639170000000')), '42501', 'laundry staff cannot add');
+select is(pg_temp.run('f3','fa', pg_temp.add('+639170000000')), '1', 'laundry staff can add too');
 select is(pg_temp.run('f4','fa', 'select count(*) from customers'), '0', 'rider cannot browse customers');
 select is(pg_temp.run('f2','fa', 'select count(*) from customers'), '0', 'other business cannot read');
 select is(pg_temp.run('f2','fb', pg_temp.add('+639170000001')), '42501', 'other business cannot add');
@@ -50,7 +50,13 @@ select is(pg_temp.run('f1','fa', 'delete from customers'), '42501', 'customers c
 select is(pg_temp.run('f1','fa', pg_temp.add('+639170000009', 'f2')), '42501', 'cashier cannot add to another branch');
 insert into customers (tenant_id, branch_id, name, mobile) values
   ('10000000-0000-0000-0000-0000000000fa','20000000-0000-0000-0000-0000000000f2','Maria','+639171234567');
-select is(pg_temp.run('f1','fa', 'select count(*) from customers'), '1', 'cashier sees only own branch list');
+select is(pg_temp.run('f1','fa', 'select count(*) from customers'), '2', 'cashier sees only own branch list');
+
+select is(pg_temp.run('f1','fa', $q$with x as (insert into customers (tenant_id, branch_id, name)
+  values ('10000000-0000-0000-0000-0000000000fa','20000000-0000-0000-0000-0000000000f1','No Number')
+  returning 1) select count(*) from x$q$), '23514', 'a mobile number is required');
+select is((select count(*) from customers where promo_ok and tenant_id = '10000000-0000-0000-0000-0000000000fa'),
+  0::bigint, 'nobody is opted in to promotions by default');
 
 select * from finish();
 rollback;
