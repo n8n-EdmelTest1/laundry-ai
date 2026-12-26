@@ -31,6 +31,7 @@ export async function saveCustomer(_previous: CustomerState, form: FormData): Pr
   };
   const fail = (message: string, askToConfirm = false) => ({ message, askToConfirm, values });
   const id = String(form.get("id") ?? "");
+  const branch = String(form.get("branch") ?? "");
   const mobile = normalizeMobile(values.mobile);
 
   if (!tenantId) return fail(DENIED);
@@ -47,12 +48,12 @@ export async function saveCustomer(_previous: CustomerState, form: FormData): Pr
         return result.rowCount ? null : "denied";
       }
       if (form.get("confirm") !== "yes") {
-        const same = await db.query("select 1 from customers where lower(name) = lower($1) limit 1", [values.name]);
+        const same = await db.query("select 1 from customers where lower(name) = lower($1) and branch_id = $2 limit 1", [values.name, branch]);
         if (same.rowCount) return "same-name";
       }
       const result = await db.query(
-        "insert into customers (tenant_id, name, mobile, notes) values ($1, $2, $3, $4) returning id",
-        [tenantId, values.name, mobile, values.notes]);
+        "insert into customers (tenant_id, branch_id, name, mobile, notes) values ($1, $2, $3, $4, $5) returning id",
+        [tenantId, branch, values.name, mobile, values.notes]);
       newId = result.rows[0].id;
       return null;
     });
@@ -61,7 +62,7 @@ export async function saveCustomer(_previous: CustomerState, form: FormData): Pr
       return fail("A customer with this name already exists. Search first, or tick the box to add anyway.", true);
     }
   } catch (error) {
-    if (code(error) === "23505") return fail("That mobile number already belongs to a customer.");
+    if (code(error) === "23505") return fail("That mobile number already belongs to a customer at this branch.");
     if (code(error) === "42501") return fail(DENIED);
     throw error;
   }

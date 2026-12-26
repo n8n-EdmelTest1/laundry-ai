@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { saveBranch, setBranchActive } from "./actions";
 
-type Branch = { id: string; code: string; name: string; active: boolean };
+type Branch = { id: string; code: string; name: string; phone: string; active: boolean };
 
 const field = "rounded border border-gray-400 bg-transparent p-2";
 const button = "rounded border border-gray-400 px-3 py-2 disabled:opacity-50";
@@ -16,11 +16,13 @@ export function BranchRow({ branch }: { branch: Branch }) {
     <li className="border-b border-gray-500 py-3">
       <p className="font-medium">{branch.code}{branch.active ? "" : " (inactive)"}</p>
       <div className="flex flex-wrap gap-2">
-        <form action={save} className="flex gap-2">
+        <form action={save} className="flex flex-wrap gap-2">
           <input type="hidden" name="id" value={branch.id} />
           <input key={branch.name} name="name" defaultValue={branch.name} maxLength={80} required
             aria-label={`Name of ${branch.code}`} className={field} />
-          <button disabled={saving} className={button}>Rename</button>
+          <input key={`p${branch.phone}`} name="phone" defaultValue={branch.phone} maxLength={30} inputMode="tel"
+            placeholder="Contact number" aria-label={`Contact number of ${branch.code}`} className={field} />
+          <button disabled={saving} className={button}>Save</button>
         </form>
         <form action={toggle}>
           <input type="hidden" name="id" value={branch.id} />

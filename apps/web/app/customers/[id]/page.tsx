@@ -14,22 +14,33 @@ async function Customer({ params }: { params: Promise<{ id: string }> }) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const data = await asUser(user.id, tenantId, async (db) => ({
-    customer: (await db.query("select id, name, coalesce(mobile, '') as mobile, notes from customers where id = $1", [id])).rows[0],
+    customer: (await db.query(`select c.id, c.name, coalesce(c.mobile, '') as mobile, c.notes, b.name as branch,
+      app.can_edit_customers(c.branch_id) as editable
+      from customers c join branches b on b.id = c.branch_id where c.id = $1`, [id])).rows[0],
     addresses: (await db.query("select id, label, address from customer_addresses where customer_id = $1 order by created_at", [id])).rows,
-    canEdit: (await db.query("select app.can_edit_customers() as ok")).rows[0].ok as boolean,
+    orders: (await db.query("select id, order_no, total from orders where customer_id = $1 order by created_at desc limit 20", [id])).rows,
   }));
-  const { customer, addresses, canEdit } = data;
+  const { customer, addresses, orders } = data;
   if (!customer) notFound();
+  const canEdit = customer.editable as boolean;
 
   return (
     <>
-      <h1 className="my-4 text-2xl font-semibold">{customer.name}</h1>
+      <h1 className="mt-4 text-2xl font-semibold">{customer.name}</h1>
+      <p className="mb-4 text-sm opacity-70">{customer.branch}</p>
       {canEdit ? <CustomerForm key={customer.id} customer={customer} /> : (
         <>
           <p>{customer.mobile}</p>
           <p className="whitespace-pre-wrap">{customer.notes}</p>
         </>
       )}
+      <h2 className="mt-6 mb-2 font-medium">Orders</h2>
+      {orders.length === 0 && <p className="opacity-70">No orders yet.</p>}
+      <ul>
+        {orders.map((o) => (
+          <li key={o.id}><Link href={`/orders/${o.id}`} className="underline">{o.order_no}</Link> ₱{o.total}</li>
+        ))}
+      </ul>
       <h2 className="mt-6 mb-2 font-medium">Addresses</h2>
       <ul className="mb-3">
         {addresses.map((a) => <li key={a.id}>{a.label}: {a.address}</li>)}

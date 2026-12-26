@@ -44,9 +44,12 @@ update public.memberships set display_name = 'CleanWave Owner' where id = 'c0000
 update public.memberships set display_name = 'FreshFold Owner' where id = 'c0000000-0000-4000-8000-000000000002';
 update public.memberships set display_name = 'Sample Cashier' where id = 'c0000000-0000-4000-8000-000000000003';
 
-insert into public.customers (tenant_id, name, mobile) values
-  ('b0000000-0000-4000-8000-000000000001', 'Maria Santos', '+639170000001'),
-  ('b0000000-0000-4000-8000-000000000002', 'Jose Reyes', '+639170000002');
+insert into public.customers (tenant_id, branch_id, name, mobile)
+select b.tenant_id, b.id, v.name, v.mobile from (values
+  ('CW1', 'Maria Santos', '+639170000001'),
+  ('CW2', 'Liza Cruz', '+639170000003'),
+  ('FF1', 'Jose Reyes', '+639170000002')) as v(code, name, mobile)
+join public.branches b on b.code = v.code;
 
 -- Sample prices from one shop's list. Owners change these; nothing in the app assumes them.
 insert into public.price_items (tenant_id, name, category, unit, price, max_kg, starts_at)
