@@ -14,6 +14,7 @@ async function Dashboard() {
     ? await asUser(user.id, tenantId, async (db) => ({
         name: (await db.query("select name from organizations")).rows[0].name as string,
         isAdmin: (await db.query("select app.is_admin() as ok")).rows[0].ok as boolean,
+        seesCustomers: (await db.query("select app.can_see_customers() as ok")).rows[0].ok as boolean,
         maxBranches: (await db.query("select max_branches as n from organizations")).rows[0].n as number,
         branches: (await db.query("select id, code, name, active from branches order by code")).rows,
       }))
@@ -25,6 +26,7 @@ async function Dashboard() {
       {shop ? (
         <>
           <h1 className="my-4 text-2xl font-semibold">{shop.name}</h1>
+          {shop.seesCustomers && <p className="mb-4"><Link href="/customers" className="underline">Customers</Link></p>}
           <h2 className="font-medium">Branches</h2>
           {shop.isAdmin && (
             <p className="text-sm opacity-70">

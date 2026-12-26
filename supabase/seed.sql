@@ -42,3 +42,7 @@ select tenant_id, 'c0000000-0000-4000-8000-000000000003', 'cashier', id from pub
 update public.memberships set display_name = 'CleanWave Owner' where id = 'c0000000-0000-4000-8000-000000000001';
 update public.memberships set display_name = 'FreshFold Owner' where id = 'c0000000-0000-4000-8000-000000000002';
 update public.memberships set display_name = 'Sample Cashier' where id = 'c0000000-0000-4000-8000-000000000003';
+
+insert into public.customers (tenant_id, name, mobile) values
+  ('b0000000-0000-4000-8000-000000000001', 'Maria Santos', '+639170000001'),
+  ('b0000000-0000-4000-8000-000000000002', 'Jose Reyes', '+639170000002');
