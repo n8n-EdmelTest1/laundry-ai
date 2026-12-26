@@ -11,9 +11,11 @@
 
 - Phase 2: customer records with search, addresses, notes and duplicate checks.
 
+- Price list per business, with optional branch prices, weight limits and starting prices.
+
 ## Not built yet
 - Before pilot: registering a new business, privacy notice and consent records, data erasure requests (the activity log also holds customer details).
-- Orders, services and pricing. Editing or removing a saved address.
+- Orders. Editing or removing a saved address.
 - Changing a staff member's role or branch; recording a reason for a change; online changing of plan limits.
 - Choosing between businesses when one user belongs to several (the first is used).
 - Before launch: turn off public sign-up in Supabase, and rate-limit sign-in.

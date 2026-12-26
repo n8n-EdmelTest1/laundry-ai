@@ -46,3 +46,28 @@ update public.memberships set display_name = 'Sample Cashier' where id = 'c00000
 insert into public.customers (tenant_id, name, mobile) values
   ('b0000000-0000-4000-8000-000000000001', 'Maria Santos', '+639170000001'),
   ('b0000000-0000-4000-8000-000000000002', 'Jose Reyes', '+639170000002');
+
+-- Sample prices from one shop's list. Owners change these; nothing in the app assumes them.
+insert into public.price_items (tenant_id, name, category, unit, price, max_kg, starts_at)
+select 'b0000000-0000-4000-8000-000000000001', v.* from (values
+  ('Full service - Giant', 'full_service', 'per_load', 210, 8, false),
+  ('Full service - Titan', 'full_service', 'per_load', 310, 13, false),
+  ('Heavy load - Giant', 'full_service', 'per_load', 210, 6, false),
+  ('Heavy load - Titan', 'full_service', 'per_load', 310, 10, false),
+  ('Wash - Giant', 'self_service', 'per_load', 70, 8, false),
+  ('Dry - Giant', 'self_service', 'per_load', 75, 8, false),
+  ('Fold - Giant', 'self_service', 'per_load', 30, 8, false),
+  ('Wash - Titan', 'self_service', 'per_load', 90, 13, false),
+  ('Dry - Titan', 'self_service', 'per_load', 100, 13, false),
+  ('Fold - Titan', 'self_service', 'per_load', 40, 13, false),
+  ('Comforter - Single/Twin', 'comforter', 'per_piece', 290, null, false),
+  ('Comforter - Double/Queen', 'comforter', 'per_piece', 320, null, false),
+  ('Comforter - King', 'comforter', 'per_piece', 350, null, false),
+  ('Dry cleaning / special care', 'special', 'per_piece', 200, null, true),
+  ('Liquid detergent', 'extra', 'per_load', 18, null, false),
+  ('Fabric conditioner', 'extra', 'per_load', 18, null, false),
+  ('Bleach', 'extra', 'per_load', 15, null, false),
+  ('Rush service (8 business hours)', 'extra', 'per_load', 50, null, false),
+  ('Extra dry 10 min - Giant', 'extra', 'per_load', 15, null, false),
+  ('Extra dry 10 min - Titan', 'extra', 'per_load', 25, null, false)
+) as v(name, category, unit, price, max_kg, starts_at);

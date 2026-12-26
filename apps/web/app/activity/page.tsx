@@ -7,7 +7,7 @@ import { requireSession } from "@/lib/session";
 
 const what: Record<string, string> = {
   branches: "branch", memberships: "staff account", membership_roles: "role",
-  customers: "customer", customer_addresses: "customer address",
+  price_items: "price", customers: "customer", customer_addresses: "customer address",
 };
 const verb: Record<string, string> = { INSERT: "Added", UPDATE: "Changed", DELETE: "Removed" };
 

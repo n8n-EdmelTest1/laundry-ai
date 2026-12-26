@@ -27,6 +27,7 @@ async function Dashboard() {
         <>
           <h1 className="my-4 text-2xl font-semibold">{shop.name}</h1>
           {shop.seesCustomers && <p className="mb-4"><Link href="/customers" className="underline">Customers</Link></p>}
+          <p className="mb-4"><Link href="/prices" className="underline">Price list</Link></p>
           <h2 className="font-medium">Branches</h2>
           {shop.isAdmin && (
             <p className="text-sm opacity-70">
