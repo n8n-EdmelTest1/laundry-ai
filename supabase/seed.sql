@@ -14,7 +14,8 @@ select '00000000-0000-0000-0000-000000000000', u.id::uuid, 'authenticated', 'aut
   '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''
 from (values ('a0000000-0000-4000-8000-000000000001', 'owner@cleanwave.test'),
              ('a0000000-0000-4000-8000-000000000002', 'owner@freshfold.test'),
-             ('a0000000-0000-4000-8000-000000000003', 'cashier@cleanwave.test')) as u(id, email);
+             ('a0000000-0000-4000-8000-000000000003', 'cashier@cleanwave.test'),
+             ('a0000000-0000-4000-8000-000000000004', 'manager@cleanwave.test')) as u(id, email);
 
 insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
 select id::text, id, jsonb_build_object('sub', id::text, 'email', email), 'email', now(), now(), now()
@@ -24,8 +25,8 @@ insert into public.organizations (id, name) values
   ('b0000000-0000-4000-8000-000000000001', 'CleanWave Laundry'),
   ('b0000000-0000-4000-8000-000000000002', 'FreshFold Laundry');
 insert into public.branches (tenant_id, code, name) values
-  ('b0000000-0000-4000-8000-000000000001', 'CW1', 'CleanWave Main'),
-  ('b0000000-0000-4000-8000-000000000001', 'CW2', 'CleanWave Annex'),
+  ('b0000000-0000-4000-8000-000000000001', 'CW1', 'CleanWave Main (SM Nuvali)'),
+  ('b0000000-0000-4000-8000-000000000001', 'CW2', 'CleanWave SM MOA Branch'),
   ('b0000000-0000-4000-8000-000000000002', 'FF1', 'FreshFold Main');
 insert into public.memberships (id, tenant_id, user_id) values
   ('c0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001'),
@@ -71,3 +72,9 @@ select 'b0000000-0000-4000-8000-000000000001', v.* from (values
   ('Extra dry 10 min - Giant', 'extra', 'per_load', 15, null, false),
   ('Extra dry 10 min - Titan', 'extra', 'per_load', 25, null, false)
 ) as v(name, category, unit, price, max_kg, starts_at);
+
+-- A manager of CleanWave Annex
+insert into public.memberships (id, tenant_id, user_id, display_name) values
+  ('c0000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000004', 'Sample Manager');
+insert into public.membership_roles (tenant_id, membership_id, role_key, branch_id)
+select tenant_id, 'c0000000-0000-4000-8000-000000000004', 'branch_manager', id from public.branches where code = 'CW2';

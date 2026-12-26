@@ -13,6 +13,8 @@
 
 - Price list per business, with optional branch prices, weight limits and starting prices.
 
+- Separate prices per branch; branch managers can edit their own branch only.
+
 ## Not built yet
 - Before pilot: registering a new business, privacy notice and consent records, data erasure requests (the activity log also holds customer details).
 - Orders. Editing or removing a saved address.

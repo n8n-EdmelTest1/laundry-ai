@@ -27,15 +27,29 @@ export async function savePrice(_previous: PriceState, form: FormData): Promise<
 
   try {
     const changed = await asUser(user.id, tenantId, async (db) => {
-      const result = values.id
-        ? await db.query("update price_items set price = $2, max_kg = $3, active = $4 where id = $1",
-            [values.id, values.price, values.maxKg || null, values.active === "on"])
-        : await db.query(`insert into price_items
-              (tenant_id, branch_id, name, category, unit, price, max_kg, starts_at)
-              values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-            [tenantId, values.branch || null, values.name, values.category, values.unit,
-              values.price, values.maxKg || null, values.startsAt === "on"]);
-      return result.rowCount;
+      if (values.id && values.branch) {
+        // Editing while viewing a branch: write that branch's own price, never the standard one.
+        const same = await db.query(
+          `select 1 from price_items where id = $1 and branch_id is null and price = $2
+             and max_kg is not distinct from $3 and active = $4`,
+          [values.id, values.price, values.maxKg || null, values.active === "on"]);
+        if (same.rowCount) return 1;
+        return (await db.query(
+          `insert into price_items (tenant_id, branch_id, name, category, unit, price, max_kg, starts_at, active)
+           select tenant_id, $2, name, category, unit, $3, $4, starts_at, $5 from price_items where id = $1
+           on conflict (tenant_id, branch_id, name)
+           do update set price = excluded.price, max_kg = excluded.max_kg, active = excluded.active`,
+          [values.id, values.branch, values.price, values.maxKg || null, values.active === "on"])).rowCount;
+      }
+      if (values.id) {
+        return (await db.query("update price_items set price = $2, max_kg = $3, active = $4 where id = $1",
+          [values.id, values.price, values.maxKg || null, values.active === "on"])).rowCount;
+      }
+      return (await db.query(
+        `insert into price_items (tenant_id, branch_id, name, category, unit, price, max_kg, starts_at)
+         values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [tenantId, values.branch || null, values.name, values.category, values.unit,
+          values.price, values.maxKg || null, values.startsAt === "on"])).rowCount;
     });
     if (!changed) return fail(DENIED);
   } catch (error) {
@@ -46,4 +60,15 @@ export async function savePrice(_previous: PriceState, form: FormData): Promise<
   }
   refresh();
   return { message: "Saved." };
+}
+
+export async function resetToStandard(_previous: string, form: FormData): Promise<string> {
+  const { user, tenantId } = await requireSession();
+  if (!tenantId) return DENIED;
+  const removed = await asUser(user.id, tenantId, async (db) =>
+    (await db.query("delete from price_items where id = $1 and branch_id is not null",
+      [String(form.get("id"))])).rowCount);
+  if (!removed) return DENIED;
+  refresh();
+  return "";
 }
