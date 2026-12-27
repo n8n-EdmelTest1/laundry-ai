@@ -36,6 +36,8 @@
 
 - Reports: previous and next date, totals collected and to be collected. The Today block was removed from the branch page.
 
+- Orders page: summary by date received, with undelivered orders over 2 days marked late.
+
 ## Not built yet
 - Expenses, cash drawer count and profit.
 - Pickup bookings.
