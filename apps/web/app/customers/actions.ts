@@ -3,23 +3,16 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { asUser } from "@/lib/db";
+import { normalizeMobile } from "@/lib/mobile";
 import { requireSession } from "@/lib/session";
 
 export type CustomerState = {
   message: string;
-  askToConfirm?: boolean;
   values?: { name: string; mobile: string; notes: string; promo_ok: boolean; no_promo: boolean };
 };
 
 const DENIED = "You are not allowed to change customers.";
 const code = (error: unknown) => (error as { code?: string }).code;
-
-/** Accepts 09XXXXXXXXX or +639XXXXXXXXX. */
-function normalizeMobile(input: string) {
-  const digits = input.replace(/[\s()-]/g, "");
-  const match = /^(?:\+?63|0)(9\d{9})$/.exec(digits);
-  return match ? `+63${match[1]}` : undefined;
-}
 
 export async function saveCustomer(_previous: CustomerState, form: FormData): Promise<CustomerState> {
   const { user, tenantId } = await requireSession();
@@ -30,7 +23,7 @@ export async function saveCustomer(_previous: CustomerState, form: FormData): Pr
     promo_ok: form.get("promo") === "on",
     no_promo: form.get("noPromo") === "on",
   };
-  const fail = (message: string, askToConfirm = false) => ({ message, askToConfirm, values });
+  const fail = (message: string) => ({ message, values });
   const id = String(form.get("id") ?? "");
   const branch = String(form.get("branch") ?? "");
   const mobile = normalizeMobile(values.mobile);
@@ -48,10 +41,6 @@ export async function saveCustomer(_previous: CustomerState, form: FormData): Pr
           [id, values.name, mobile, values.notes, values.promo_ok, values.no_promo]);
         return result.rowCount ? null : "denied";
       }
-      if (form.get("confirm") !== "yes") {
-        const same = await db.query("select 1 from customers where lower(name) = lower($1) and branch_id = $2 limit 1", [values.name, branch]);
-        if (same.rowCount) return "same-name";
-      }
       const result = await db.query(
         "insert into customers (tenant_id, branch_id, name, mobile, notes, promo_ok) values ($1, $2, $3, $4, $5, $6) returning id",
         [tenantId, branch, values.name, mobile, values.notes, values.promo_ok]);
@@ -59,11 +48,8 @@ export async function saveCustomer(_previous: CustomerState, form: FormData): Pr
       return null;
     });
     if (problem === "denied") return fail(DENIED);
-    if (problem === "same-name") {
-      return fail("A customer with this name already exists. Search first, or tick the box to add anyway.", true);
-    }
   } catch (error) {
-    if (code(error) === "23505") return fail("That mobile number already belongs to a customer at this branch.");
+    if (code(error) === "23505") return fail("That cell number is already registered at this branch.");
     if (code(error) === "42501") return fail(DENIED);
     throw error;
   }

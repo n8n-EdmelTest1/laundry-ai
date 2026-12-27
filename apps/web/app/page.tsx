@@ -47,6 +47,7 @@ async function Home() {
                 <AddBranch />
               </details>
               <p className="mt-4 text-sm">
+                <Link href="/reports" className="underline">Reports</Link>{" · "}
                 <Link href="/staff" className="underline">Manage staff</Link>{" · "}
                 <Link href="/activity" className="underline">Activity log</Link>{" · "}
                 <Link href="/prices?branch=standard" className="underline">Standard prices</Link>

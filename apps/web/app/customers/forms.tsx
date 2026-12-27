@@ -30,9 +30,6 @@ export function CustomerForm({ customer, branch }: {
           Do not send promos to this customer
         </label>
       )}
-      {state.askToConfirm && (
-        <label className="flex gap-2"><input type="checkbox" name="confirm" value="yes" /> This is a different person</label>
-      )}
       <button disabled={pending} className={button}>{customer ? "Save changes" : "Add customer"}</button>
       <p role="status">{state.message}</p>
     </form>

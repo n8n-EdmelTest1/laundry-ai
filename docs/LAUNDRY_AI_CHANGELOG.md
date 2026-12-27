@@ -27,7 +27,16 @@
 
 - Branch home pages: customers, orders and prices open from a branch. Branch managers, cashiers and laundry staff work fully in their branch, including its prices; only owners and organization admins cancel orders.
 
+- Owner-only price changes; walk-in sign-up by cell number; added-by name; order timing; daily branch summary with red and green status.
+
+- A customer belongs only to the branch that added them.
+
+- Payments (upfront, partial or at pickup), owner-only voids, and daily to yearly reports. No one can release an order that is not fully paid. New orders record Paid now or Collect on pickup/delivery.
+- The same cell number can be registered at each branch, as separate records.
+
 ## Not built yet
+- Expenses, cash drawer count and profit.
+- Pickup bookings.
 - Privacy notice shown to customers.
 - Automatic SMS or Messenger updates, and a page where customers check a ticket themselves.
 - Payments (Phase 4): an order can be marked claimed without recording payment. Discounts, editing an order, combining machine sizes in one suggestion.

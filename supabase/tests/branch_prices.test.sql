@@ -33,14 +33,14 @@ create function pg_temp.add(branch text) returns text language sql as $$
     select count(*) from x$q$, '20000000-0000-0000-0000-0000000000' || branch)
 $$;
 
-select is(pg_temp.run(pg_temp.add('b8')), '1', 'manager sets a price for own branch');
+select is(pg_temp.run(pg_temp.add('b8')), '42501', 'manager cannot set prices');
 select is(pg_temp.run(pg_temp.add('b7')), '42501', 'but not for another branch');
 select is(pg_temp.run('with x as (update price_items set price = 1 where branch_id is null returning 1) select count(*) from x'),
   '0', 'manager cannot change the standard price');
 select is(pg_temp.run('with x as (delete from price_items where branch_id is null returning 1) select count(*) from x'),
   '0', 'standard prices cannot be deleted');
 select is(pg_temp.run('with x as (delete from price_items where branch_id is not null returning 1) select count(*) from x'),
-  '1', 'manager returns own branch to standard');
+  '0', 'nothing for a manager to remove');
 select is((select price from price_items where tenant_id = '10000000-0000-0000-0000-0000000000b9'),
   70.00, 'standard price unchanged');
 

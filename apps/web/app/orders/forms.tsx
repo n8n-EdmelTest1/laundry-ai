@@ -22,6 +22,12 @@ export function NewOrder({ branch, customers, items }: {
   const [weight, setWeight] = useState("");
   const [qty, setQty] = useState<Record<string, string>>({});
   const [price, setPrice] = useState<Record<string, string>>({});
+  const [find, setFind] = useState("");
+  const [payNow, setPayNow] = useState("later");
+  const [customer, setCustomer] = useState("");
+  const digits = find.replace(/\D/g, "").replace(/^0/, "");
+  const matches = find.trim().length < 2 ? [] : customers.filter((c) =>
+    c.label.toLowerCase().includes(find.trim().toLowerCase()) || (digits.length >= 3 && c.label.includes(digits))).slice(0, 6);
 
   const total = items.reduce((sum, i) =>
     sum + Math.round(centavos(price[i.id] || i.price) * Number(qty[i.id] || 0)), 0);
@@ -43,10 +49,22 @@ export function NewOrder({ branch, customers, items }: {
       startTransition(() => action(data));
     }}>
       <input type="hidden" name="branch" value={branch} />
-      <select name="customer" aria-label="Customer" defaultValue="" className={`${field} w-full text-gray-500`}>
-        <option value="" disabled>Choose a customer</option>
-        {customers.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-      </select>
+      <input type="hidden" name="customer" value={customer} />
+      <input aria-label="Find customer" placeholder="Returning customer: name or cell number" value={find}
+        onChange={(e) => { setFind(e.target.value); setCustomer(""); }} className={`${field} w-full`} />
+      {matches.map((c) => (
+        <button key={c.id} type="button" onClick={() => setCustomer(c.id)}
+          className={`${button} block w-full text-left ${customer === c.id ? "border-green-500 font-semibold" : ""}`}>
+          {customer === c.id ? "✓ " : ""}{c.label}
+        </button>
+      ))}
+      {!customer && (
+        <fieldset className="space-y-2">
+          <legend className="font-medium">New customer sign-up</legend>
+          <input name="newName" aria-label="New customer name" placeholder="Full name" maxLength={100} className={`${field} w-full`} />
+          <input name="newMobile" aria-label="New customer cell number" placeholder="Cell number (09171234567)" inputMode="tel" className={`${field} w-full`} />
+        </fieldset>
+      )}
       <input name="weight" aria-label="Weight in kg" placeholder="Weight in kg (optional)" inputMode="decimal"
         value={weight} onChange={(e) => setWeight(e.target.value)} className={`${field} w-full`} />
 
@@ -83,6 +101,19 @@ export function NewOrder({ branch, customers, items }: {
       </ul>
       <textarea name="notes" aria-label="Notes" placeholder="Notes (stains, instructions)" maxLength={500} className={`${field} w-full`} />
       <p className="text-xl font-semibold">Total: {peso(total)}</p>
+      <fieldset className="space-y-2">
+        <legend className="font-medium">Payment</legend>
+        <label className="mr-4"><input type="radio" name="payNow" value="paid" checked={payNow === "paid"} onChange={() => setPayNow("paid")} /> Paid now</label>
+        <label><input type="radio" name="payNow" value="later" checked={payNow === "later"} onChange={() => setPayNow("later")} /> Collect on pickup / delivery</label>
+        {payNow === "paid" && (
+          <div className="flex flex-wrap gap-2">
+            <select name="method" aria-label="Payment method" defaultValue="cash" className={`${field} text-gray-500`}>
+              <option value="cash">Cash</option><option value="gcash">GCash</option><option value="bank">Bank transfer</option>
+            </select>
+            <input name="reference" aria-label="Payment reference" placeholder="Reference no. (GCash / bank)" maxLength={100} className={field} />
+          </div>
+        )}
+      </fieldset>
       <button disabled={pending} className="w-full rounded bg-blue-600 p-3 text-white disabled:opacity-50">Create order</button>
       <p role="alert" className="text-red-500">{message}</p>
     </form>

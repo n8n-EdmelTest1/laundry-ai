@@ -27,7 +27,7 @@ async function Customers({ searchParams }: { searchParams: Search }) {
     if (!branch) return null;
     const canEdit = (await db.query("select app.can_edit_customers($1) as ok", [branch])).rows[0].ok as boolean;
     const { rows } = await db.query(
-      `select id, name, mobile, promo_ok from customers
+      `select id, name, mobile, promo_ok, added_by from customers
        where branch_id = $3
          and ($1 = '' or name ilike '%' || $1 || '%' or ($2 <> '' and mobile like '%' || $2 || '%'))
        order by name limit 100`, [text, digits.length >= 3 ? digits : "", branch]);
@@ -56,7 +56,7 @@ async function Customers({ searchParams }: { searchParams: Search }) {
         {data.rows.map((c) => (
           <li key={c.id} className="border-b border-gray-500 py-2">
             <Link href={`/customers/${c.id}`} className="underline">{c.name}</Link>
-            <span className="opacity-70"> {c.mobile ?? "No number: open and add one"}{c.promo_ok ? " · promos OK" : ""}</span>
+            <span className="opacity-70"> {c.mobile ?? "No number: open and add one"}{c.promo_ok ? " · promos OK" : ""}{c.added_by ? ` · added by ${c.added_by}` : ""}</span>
             {c.mobile && (
               <span className="ml-2">
                 <a className="underline" href={`tel:${c.mobile}`}>Call</a>{" · "}

@@ -14,9 +14,10 @@ async function Customer({ params }: { params: Promise<{ id: string }> }) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const data = await asUser(user.id, tenantId, async (db) => ({
-    customer: (await db.query(`select c.id, c.name, coalesce(c.mobile, '') as mobile, c.notes, c.promo_ok, c.no_promo, c.branch_id, b.name as branch,
+    customer: (await db.query(`select c.id, c.name, coalesce(c.mobile, '') as mobile, c.notes, c.promo_ok, c.no_promo, c.branch_id, b.name as branch, c.added_by,
+      to_char(c.created_at at time zone 'Asia/Manila', 'Mon DD, YYYY HH12:MI AM') as added_at,
       app.can_edit_customers(c.branch_id) as editable
-      from customers c join branches b on b.id = c.branch_id where c.id = $1`, [id])).rows[0],
+      from customers c left join branches b on b.id = c.branch_id where c.id = $1`, [id])).rows[0],
     addresses: (await db.query("select id, label, address from customer_addresses where customer_id = $1 order by created_at", [id])).rows,
     orders: (await db.query("select id, order_no, total from orders where customer_id = $1 order by created_at desc limit 20", [id])).rows,
   }));
@@ -42,6 +43,7 @@ async function Customer({ params }: { params: Promise<{ id: string }> }) {
           <p className="whitespace-pre-wrap">{customer.notes}</p>
         </>
       )}
+      <p className="text-sm opacity-70">Added {customer.added_at}{customer.added_by ? ` by ${customer.added_by}` : ""}</p>
       <h2 className="mt-6 mb-2 font-medium">Orders</h2>
       {orders.length === 0 && <p className="opacity-70">No orders yet.</p>}
       <ul>

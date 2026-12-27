@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(12);
+select plan(13);
 
 insert into auth.users (id, email)
   select ('00000000-0000-0000-0000-0000000000f' || n)::uuid, 'f' || n || '@t.local' from generate_series(1,4) n;
@@ -49,9 +49,9 @@ select is(pg_temp.run('f1','fa', 'delete from customers'), '42501', 'customers c
 
 select is(pg_temp.run('f1','fa', pg_temp.add('+639170000009', 'f2')), '42501', 'cashier cannot add to another branch');
 insert into customers (tenant_id, branch_id, name, mobile) values
-  ('10000000-0000-0000-0000-0000000000fa','20000000-0000-0000-0000-0000000000f2','Maria','+639171234567');
+  ('10000000-0000-0000-0000-0000000000fa','20000000-0000-0000-0000-0000000000f2','Maria','+639175550000');
 select is(pg_temp.run('f1','fa', 'select count(*) from customers'), '2', 'cashier sees only own branch list');
-
+select is(pg_temp.run('f1','fa', pg_temp.add('+639175550000')), '1', 'the same number can register at another branch');
 select is(pg_temp.run('f1','fa', $q$with x as (insert into customers (tenant_id, branch_id, name)
   values ('10000000-0000-0000-0000-0000000000fa','20000000-0000-0000-0000-0000000000f1','No Number')
   returning 1) select count(*) from x$q$), '23514', 'a mobile number is required');

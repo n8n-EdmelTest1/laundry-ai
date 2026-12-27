@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(14);
+select plan(16);
 
 insert into auth.users (id, email)
   select ('00000000-0000-0000-0000-0000000000a' || n)::uuid, 'o' || n || '@t.local' from generate_series(1,3) n;
@@ -60,7 +60,13 @@ select is(pg_temp.run('a2','aa', pg_temp.move('washing','')), '', 'laundry staff
 select is(pg_temp.run('a2','aa', pg_temp.move('received','')), '22023', 'cannot go backwards');
 select is(pg_temp.run('a1','aa', pg_temp.move('on_hold','')), '22023', 'a hold needs a reason');
 select is(pg_temp.run('a1','aa', pg_temp.move('ready','')), '', 'ready');
-select is(pg_temp.run('a2','aa', pg_temp.move('claimed','')), '', 'laundry staff can hand over an order');
+select is(pg_temp.run('a2','aa', pg_temp.move('claimed','')), '22023', 'unpaid order cannot be handed over');
+select is(pg_temp.run('a1','aa', format('select app.record_payment(%L, 501, %L, %L)',
+  (select id from orders where order_no = 'O1-00001' and tenant_id = '10000000-0000-0000-0000-0000000000aa'), 'cash', '')),
+  '22023', 'cannot collect more than the balance');
+select pg_temp.run('a1','aa', format('select app.record_payment(%L, 500, %L, %L)',
+  (select id from orders where order_no = 'O1-00001' and tenant_id = '10000000-0000-0000-0000-0000000000aa'), 'cash', ''));
+select is(pg_temp.run('a2','aa', pg_temp.move('claimed','')), '', 'paid order is handed over');
 select ok(length(pg_temp.run('a2','aa', pg_temp.make('a5','a2'))) = 36, 'laundry staff can create an order');
 select is(pg_temp.run('a1','aa', format('select app.set_order_status(%L, %L, %L)',
   (select id from orders where order_no = 'O1-00002' and tenant_id = '10000000-0000-0000-0000-0000000000aa'),
