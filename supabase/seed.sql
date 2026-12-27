@@ -5,6 +5,7 @@ do $$ begin
   end if;
 end $$;
 grant app_user to app_server;
+grant app_bot to app_server;
 
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,

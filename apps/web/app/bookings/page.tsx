@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { asUser } from "@/lib/db";
 import { requireSession } from "@/lib/session";
-import { BookingForm, CancelBooking, FeeForm } from "./forms";
+import { ApproveBooking, BookingForm, CancelBooking, FeeForm } from "./forms";
 
 type Search = Promise<{ branch?: string }>;
 
@@ -23,7 +23,7 @@ async function Bookings({ searchParams }: { searchParams: Search }) {
         k.order_id, k.booked_by, c.name, c.mobile,
         to_char(k.created_at at time zone 'Asia/Manila', 'Mon DD, HH12:MI AM') as at
       from bookings k left join customers c on c.id = k.customer_id
-      where k.branch_id = $1 order by (k.status <> 'booked'), k.created_at desc limit 50`, [branch.id])).rows;
+      where k.branch_id = $1 order by array_position(array['requested','booked','collected','cancelled'], k.status), k.created_at desc limit 50`, [branch.id])).rows;
     return { branch, rows };
   });
   if (!data) redirect("/");
@@ -54,6 +54,12 @@ async function Bookings({ searchParams }: { searchParams: Search }) {
               {r.status} · {r.est_kg ? `about ${Number(r.est_kg)} kg · ` : ""}{r.wanted_at} · ₱{r.fee} {r.fee_reason} · {r.booked_by}, {r.at}
             </p>
             {r.order_id && <Link href={`/orders/${r.order_id}`} className="underline">Open order</Link>}
+            {r.status === "requested" && (
+              <div className="mt-1 flex flex-wrap gap-2">
+                <ApproveBooking id={r.id} />
+                {branch.admin && <CancelBooking id={r.id} />}
+              </div>
+            )}
             {r.status === "booked" && (
               <div className="mt-1 flex flex-wrap gap-2">
                 <a className="rounded border border-gray-400 px-3 py-2" href={`sms:${r.mobile}?body=${encodeURIComponent(

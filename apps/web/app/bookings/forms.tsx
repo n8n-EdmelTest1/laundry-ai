@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useState } from "react";
-import { book, cancel, saveFee } from "./actions";
+import { approve, book, cancel, saveFee } from "./actions";
 
 const field = "w-full rounded border border-gray-400 bg-transparent p-2";
 const button = "rounded border border-gray-400 px-3 py-2 disabled:opacity-50";
@@ -68,6 +68,16 @@ export function FeeForm({ branch, fee, promo }: { branch: string; fee: string; p
       <label className="flex gap-2"><input type="checkbox" name="promo" defaultChecked={promo} /> Promo: free pickup and delivery for everyone</label>
       <button disabled={pending} className={button}>Save fee</button>
       <p role="status">{message}</p>
+    </form>
+  );
+}
+
+export function ApproveBooking({ id }: { id: string }) {
+  const [message, action, pending] = useActionState(approve, "");
+  return (
+    <form action={action}>
+      <input type="hidden" name="id" value={id} />
+      <button disabled={pending} className="rounded bg-blue-600 px-3 py-2 text-white">Approve request</button> {message}
     </form>
   );
 }

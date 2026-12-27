@@ -40,6 +40,8 @@
 
 - Pickup bookings with booking and confirmation texts; first pickup free, then the branch fee, with a free promo switch.
 
+- Messenger menu bot: branch first, prices, pickup requests for staff approval, order tracking, talk to staff. Not yet connected to Meta.
+
 ## Not built yet
 - Rider assignment, delivery schedule limits.
 - Expenses, cash drawer count and profit.

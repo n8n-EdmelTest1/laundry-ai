@@ -47,3 +47,7 @@ export async function saveFee(_previous: string, form: FormData) {
   return run("update branches set delivery_fee = $2, free_promo = $3 where id = $1",
     [form.get("branch"), fee, form.get("promo") === "on"]);
 }
+
+export async function approve(_previous: string, form: FormData) {
+  return run("select app.approve_booking($1)", [form.get("id")]);
+}
