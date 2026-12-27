@@ -34,6 +34,8 @@
 - Payments (upfront, partial or at pickup), owner-only voids, and daily to yearly reports. No one can release an order that is not fully paid. New orders record Paid now or Collect on pickup/delivery.
 - The same cell number can be registered at each branch, as separate records.
 
+- Reports: previous and next date, totals collected and to be collected. The Today block was removed from the branch page.
+
 ## Not built yet
 - Expenses, cash drawer count and profit.
 - Pickup bookings.

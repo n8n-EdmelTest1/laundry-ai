@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { asUser } from "@/lib/db";
 import { requireSession } from "@/lib/session";
 import { statusLabel } from "../orders/labels";
+import { DatePicker } from "./date-picker";
 
 type Search = Promise<{ branch?: string; period?: string; date?: string }>;
 const periods: Record<string, string> = { day: "Daily", week: "Weekly", month: "Monthly", year: "Yearly" };
@@ -56,12 +57,28 @@ async function Report({ searchParams }: { searchParams: Search }) {
   });
   if (!data) redirect("/");
 
+  // The date one day, week, month or year before or after the one shown.
+  const step = (by: number) => {
+    const [y, m, d] = date.split("-").map(Number);
+    const next = period === "year" ? Date.UTC(y + by, 0, 1)
+      : period === "month" ? Date.UTC(y, m - 1 + by, 1)
+      : Date.UTC(y, m - 1, d + by * (period === "week" ? 7 : 1));
+    const value = new Date(next).toISOString().slice(0, 10);
+    return `/reports?${new URLSearchParams({ branch: wanted, period, date: value })}`;
+  };
+  const arrow = "rounded border border-gray-400 px-4 py-2";
+
   return (
     <>
       <p className="mb-3"><Link href={wanted ? `/branch/${wanted}` : "/"} className="underline">{data.name}</Link></p>
       <form className="mb-4 flex flex-wrap gap-2">
         <input type="hidden" name="branch" value={wanted} />
-        <input type="date" name="date" defaultValue={date} aria-label="Date" className="rounded border border-gray-400 bg-transparent p-2" />
+        <input type="hidden" name="date" value={date} />
+        <div className="flex w-full gap-2">
+          <Link href={step(-1)} aria-label="Previous" className={arrow}>‹ Previous</Link>
+          <DatePicker date={date} period={period} branch={wanted} />
+          <Link href={step(1)} aria-label="Next" className={arrow}>Next ›</Link>
+        </div>
         {Object.entries(periods).map(([key, label]) => (
           <button key={key} name="period" value={key}
             className={`rounded border px-3 py-2 ${key === period ? "border-blue-500 font-semibold" : "border-gray-500"}`}>{label}</button>
@@ -107,6 +124,10 @@ async function Report({ searchParams }: { searchParams: Search }) {
           <li key={r.label} className="flex justify-between border-b border-gray-500 py-1"><span>{r.label}</span><span>₱{r.total}</span></li>
         ))}
       </ul>
+      <dl className="mt-1 border-t-2 border-gray-400 pt-2 text-lg font-semibold">
+        <div className="flex justify-between text-red-500"><dt>Total to be collected</dt><dd>₱{data.unpaid.value}</dd></div>
+        <div className="flex justify-between text-green-500"><dt>Total collected</dt><dd>₱{data.collected}</dd></div>
+      </dl>
     </>
   );
 }
