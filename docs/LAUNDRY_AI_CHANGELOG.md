@@ -38,9 +38,11 @@
 
 - Orders page: summary by date received, with undelivered orders over 2 days marked late.
 
+- Pickup bookings with booking and confirmation texts; first pickup free, then the branch fee, with a free promo switch.
+
 ## Not built yet
+- Rider assignment, delivery schedule limits.
 - Expenses, cash drawer count and profit.
-- Pickup bookings.
 - Privacy notice shown to customers.
 - Automatic SMS or Messenger updates, and a page where customers check a ticket themselves.
 - Payments (Phase 4): an order can be marked claimed without recording payment. Discounts, editing an order, combining machine sizes in one suggestion.

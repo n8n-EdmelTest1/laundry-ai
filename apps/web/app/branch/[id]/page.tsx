@@ -33,6 +33,7 @@ async function Branch({ params }: { params: Promise<{ id: string }> }) {
       <h1 className="my-4 text-2xl font-semibold">{branch.name}</h1>
       <nav className="space-y-2">
         <Link href={`/orders?branch=${branch.id}`} className={card}>Orders</Link>
+        <Link href={`/bookings?branch=${branch.id}`} className={card}>Pickup bookings</Link>
         <Link href={`/customers?branch=${branch.id}`} className={card}>Customers</Link>
         <Link href={`/prices?branch=${branch.id}`} className={card}>Price list</Link>
         {branch.promote && <Link href={`/reports?branch=${branch.id}`} className={card}>Reports</Link>}

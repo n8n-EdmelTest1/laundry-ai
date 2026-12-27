@@ -42,6 +42,8 @@ export async function createOrder(_previous: string, form: FormData): Promise<st
       const order: string = (await db.query("select app.create_order($1, $2, $3, $4, $5) as id",
         [form.get("branch"), customer, JSON.stringify(lines),
           String(form.get("weight") ?? "") || null, String(form.get("notes") ?? "").slice(0, 500)])).rows[0].id;
+      // Adds the pickup fee before any payment is recorded.
+      if (form.get("booking")) await db.query("select app.attach_booking($1, $2)", [order, form.get("booking")]);
       if (form.get("payNow") === "paid") {
         // The full total, as calculated by the database.
         await db.query("select app.record_payment(id, total, $2, $3) from orders where id = $1",

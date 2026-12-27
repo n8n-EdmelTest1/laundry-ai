@@ -6,19 +6,24 @@ import { asUser } from "@/lib/db";
 import { requireSession } from "@/lib/session";
 import { NewOrder, type Item } from "../forms";
 
-type Search = Promise<{ branch?: string | string[] }>;
+type Search = Promise<{ branch?: string | string[]; booking?: string | string[] }>;
 
 async function Form({ searchParams }: { searchParams: Search }) {
   await connection();
   const { user, tenantId } = await requireSession();
   if (!tenantId) redirect("/");
-  const wanted = String((await searchParams).branch ?? "");
+  const params = await searchParams;
+  const wanted = String(params.branch ?? "");
 
   const data = await asUser(user.id, tenantId, async (db) => {
     const branch = (await db.query(
       "select id, name from branches where id::text = $1 and active and app.can_take_orders(id)", [wanted])).rows[0];
     if (!branch) return null;
+    const booking = (await db.query(`select k.id, k.fee, k.customer_id, c.name || ' · ' || c.mobile as label
+      from bookings k join customers c on c.id = k.customer_id
+      where k.id::text = $1 and k.branch_id = $2 and k.status = 'booked'`, [String(params.booking ?? ""), branch.id])).rows[0];
     return {
+      booking: booking as { id: string; fee: string; customer_id: string; label: string } | undefined,
       branch,
       customers: (await db.query(
         `select id, name || coalesce(' · ' || mobile, '') as label from customers
@@ -37,7 +42,7 @@ async function Form({ searchParams }: { searchParams: Search }) {
       <p className="mb-2">
         <Link href={`/orders?branch=${data.branch.id}`} className="underline">Orders of {data.branch.name}</Link>
       </p>
-      <NewOrder key={data.branch.id} branch={data.branch.id} customers={data.customers} items={data.items} />
+      <NewOrder key={data.booking?.id ?? data.branch.id} booking={data.booking} branch={data.branch.id} customers={data.customers} items={data.items} />
     </>
   );
 }

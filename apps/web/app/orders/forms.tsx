@@ -15,22 +15,24 @@ const button = "rounded border border-gray-400 px-3 py-2 disabled:opacity-50";
 const centavos = (value: string) => Math.round(Number(value || 0) * 100);
 const peso = (value: number) => `₱${(value / 100).toFixed(2)}`;
 
-export function NewOrder({ branch, customers, items }: {
+export function NewOrder({ branch, customers, items, booking }: {
+  booking?: { id: string; fee: string; customer_id: string; label: string };
   branch: string; customers: { id: string; label: string }[]; items: Item[];
 }) {
   const [message, action, pending] = useActionState(createOrder, "");
   const [weight, setWeight] = useState("");
   const [qty, setQty] = useState<Record<string, string>>({});
   const [price, setPrice] = useState<Record<string, string>>({});
-  const [find, setFind] = useState("");
+  const [find, setFind] = useState(booking?.label.split(" · ")[0] ?? "");
   const [payNow, setPayNow] = useState("later");
-  const [customer, setCustomer] = useState("");
+  const [customer, setCustomer] = useState(booking?.customer_id ?? "");
   const digits = find.replace(/\D/g, "").replace(/^0/, "");
   const matches = find.trim().length < 2 ? [] : customers.filter((c) =>
     c.label.toLowerCase().includes(find.trim().toLowerCase()) || (digits.length >= 3 && c.label.includes(digits))).slice(0, 6);
 
   const total = items.reduce((sum, i) =>
     sum + Math.round(centavos(price[i.id] || i.price) * Number(qty[i.id] || 0)), 0);
+  const fee = centavos(booking?.fee ?? "0");
   const kg = Number(weight);
   const options = kg > 0
     ? items.filter((i) => i.category === "full_service" && i.max_kg)
@@ -100,7 +102,13 @@ export function NewOrder({ branch, customers, items }: {
         ))}
       </ul>
       <textarea name="notes" aria-label="Notes" placeholder="Notes (stains, instructions)" maxLength={500} className={`${field} w-full`} />
-      <p className="text-xl font-semibold">Total: {peso(total)}</p>
+      {booking && (
+        <p>
+          <input type="hidden" name="booking" value={booking.id} />
+          Pickup booking for {booking.label}. Pickup and delivery: {fee ? peso(fee) : "free"}
+        </p>
+      )}
+      <p className="text-xl font-semibold">Total: {peso(total + fee)}</p>
       <fieldset className="space-y-2">
         <legend className="font-medium">Payment</legend>
         <label className="mr-4"><input type="radio" name="payNow" value="paid" checked={payNow === "paid"} onChange={() => setPayNow("paid")} /> Paid now</label>
